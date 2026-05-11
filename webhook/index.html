@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SAZO Webhook Integration Guide</title>
+  <style>
+    :root {
+      --fg: #1f2328;
+      --fg-muted: #59636e;
+      --bg: #ffffff;
+      --bg-alt: #f6f8fa;
+      --border: #d1d9e0;
+      --accent: #0969da;
+      --accent-soft: #ddf4ff;
+      --danger: #cf222e;
+      --danger-soft: #ffebe9;
+      --warn: #9a6700;
+      --warn-soft: #fff8c5;
+      --success: #1a7f37;
+      --success-soft: #dafbe1;
+      --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --fg: #e6edf3;
+        --fg-muted: #9198a1;
+        --bg: #0d1117;
+        --bg-alt: #151b23;
+        --border: #3d444d;
+        --accent: #4493f8;
+        --accent-soft: #121d2f;
+        --danger: #f85149;
+        --danger-soft: #25080a;
+        --warn: #d29922;
+        --warn-soft: #2d2200;
+        --success: #3fb950;
+        --success-soft: #0f2f1a;
+      }
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
+      color: var(--fg);
+      background: var(--bg);
+      line-height: 1.6;
+      font-size: 16px;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+      nav.toc { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
+    }
+
+    nav.toc {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      padding: 32px 24px;
+      border-right: 1px solid var(--border);
+      background: var(--bg-alt);
+    }
+    nav.toc h2 {
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--fg-muted);
+      margin: 24px 0 8px;
+    }
+    nav.toc h2:first-child { margin-top: 0; }
+    nav.toc ul { list-style: none; padding: 0; margin: 0; }
+    nav.toc li { margin: 4px 0; }
+    nav.toc a {
+      color: var(--fg);
+      text-decoration: none;
+      font-size: 14px;
+      display: block;
+      padding: 4px 8px;
+      border-radius: 4px;
+    }
+    nav.toc a:hover { background: var(--accent-soft); color: var(--accent); }
+
+    main {
+      padding: 48px 48px 96px;
+      min-width: 0;
+    }
+    @media (max-width: 600px) { main { padding: 24px; } }
+
+    .hero {
+      padding: 32px;
+      background: var(--accent-soft);
+      border-left: 4px solid var(--accent);
+      border-radius: 6px;
+      margin-bottom: 32px;
+    }
+    .hero h1 { margin: 0 0 8px; font-size: 32px; }
+    .hero p { margin: 8px 0 0; color: var(--fg-muted); }
+
+    h1, h2, h3, h4 {
+      margin: 32px 0 12px;
+      line-height: 1.25;
+    }
+    h2 {
+      font-size: 24px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    h3 { font-size: 18px; }
+    h4 { font-size: 15px; color: var(--fg-muted); text-transform: uppercase; letter-spacing: 0.03em; }
+
+    p, ul, ol { margin: 12px 0; }
+    ul, ol { padding-left: 24px; }
+    li { margin: 4px 0; }
+    a { color: var(--accent); }
+
+    code {
+      font-family: var(--mono);
+      font-size: 13.5px;
+      background: var(--bg-alt);
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+    }
+    pre {
+      background: var(--bg-alt);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 16px;
+      overflow-x: auto;
+      font-size: 13.5px;
+      line-height: 1.5;
+      margin: 12px 0;
+    }
+    pre code {
+      background: none;
+      border: none;
+      padding: 0;
+      font-size: inherit;
+    }
+
+    .var {
+      background: var(--warn-soft);
+      color: var(--warn);
+      padding: 1px 6px;
+      border-radius: 3px;
+      font-family: var(--mono);
+      font-size: 0.9em;
+      font-weight: 600;
+      border: 1px solid color-mix(in srgb, var(--warn) 30%, transparent);
+      white-space: nowrap;
+    }
+
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      margin: 12px 0;
+      font-size: 14px;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th { background: var(--bg-alt); font-weight: 600; }
+    td code { white-space: nowrap; }
+
+    /* Variables 표: placeholder/example 칸은 내용에 맞춰 좁게, meaning 칸이 늘어남 */
+    table.vars { table-layout: auto; }
+    table.vars th:first-child,
+    table.vars td:first-child { width: 1%; white-space: nowrap; }
+    table.vars th:last-child,
+    table.vars td:last-child  { width: 1%; }
+
+    .callout {
+      padding: 16px 20px;
+      border-radius: 6px;
+      margin: 16px 0;
+      border-left: 4px solid;
+    }
+    .callout-info    { background: var(--accent-soft);  border-color: var(--accent); }
+    .callout-warn    { background: var(--warn-soft);    border-color: var(--warn); }
+    .callout-danger  { background: var(--danger-soft);  border-color: var(--danger); }
+    .callout-success { background: var(--success-soft); border-color: var(--success); }
+    .callout p:first-child { margin-top: 0; }
+    .callout p:last-child  { margin-bottom: 0; }
+    .callout-title {
+      font-weight: 700;
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 600;
+      margin-right: 6px;
+    }
+    .badge-200 { background: var(--success-soft); color: var(--success); }
+    .badge-400 { background: var(--warn-soft);    color: var(--warn); }
+    .badge-401 { background: var(--warn-soft);    color: var(--warn); }
+    .badge-413 { background: var(--warn-soft);    color: var(--warn); }
+    .badge-415 { background: var(--warn-soft);    color: var(--warn); }
+    .badge-503 { background: var(--danger-soft);  color: var(--danger); }
+    .badge-500 { background: var(--danger-soft);  color: var(--danger); }
+
+    /* Code-sample tabs — group all language samples in a single tabbed container */
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 2px;
+      margin: 12px 0 0;
+      padding: 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .tab-btn {
+      background: none;
+      border: 1px solid transparent;
+      border-bottom: none;
+      padding: 8px 16px;
+      cursor: pointer;
+      font-size: 14px;
+      font-family: inherit;
+      color: var(--fg-muted);
+      border-radius: 6px 6px 0 0;
+      margin-bottom: -1px;
+      transition: background 0.1s ease;
+    }
+    .tab-btn:hover {
+      background: var(--bg-alt);
+      color: var(--fg);
+    }
+    .tab-btn[aria-selected="true"] {
+      background: var(--bg-alt);
+      color: var(--fg);
+      border-color: var(--border);
+      border-bottom-color: var(--bg-alt);
+      font-weight: 600;
+    }
+    .tab-btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .tab-panel { display: none; }
+    .tab-panel[data-active] { display: block; }
+    .tab-panel > pre {
+      margin-top: 0;
+      border-top-left-radius: 0;
+    }
+
+    footer {
+      margin-top: 64px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+      color: var(--fg-muted);
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+<div class="layout">
+
+<nav class="toc">
+  <h2>Getting Started</h2>
+  <ul>
+    <li><a href="#overview">Overview</a></li>
+    <li><a href="#variables">Variables Provided to You</a></li>
+    <li><a href="#quick-start">Quick Start</a></li>
+  </ul>
+  <h2>Protocol</h2>
+  <ul>
+    <li><a href="#url">Endpoint URL</a></li>
+    <li><a href="#path-format">Path Format Constraints</a></li>
+    <li><a href="#http">HTTP Method &amp; Transport</a></li>
+    <li><a href="#body">Request Body</a></li>
+    <li><a href="#headers">Required Headers</a></li>
+    <li><a href="#signing">Signature Algorithm</a></li>
+    <li><a href="#timestamp">Timestamp Window</a></li>
+    <li><a href="#idempotency">Idempotency</a></li>
+    <li><a href="#response">Response Codes</a></li>
+    <li><a href="#retry">Retry Policy</a></li>
+  </ul>
+  <h2>Code Samples</h2>
+  <ul>
+    <li><a href="#sample-curl">cURL / Bash</a></li>
+    <li><a href="#sample-node">Node.js</a></li>
+    <li><a href="#sample-python">Python</a></li>
+    <li><a href="#sample-php">PHP</a></li>
+    <li><a href="#sample-go">Go</a></li>
+  </ul>
+  <h2>Operations</h2>
+  <ul>
+    <li><a href="#security">Security Recommendations</a></li>
+    <li><a href="#troubleshooting">Troubleshooting</a></li>
+    <li><a href="#support">Support &amp; Contact</a></li>
+  </ul>
+</nav>
+
+<main>
+
+<div class="hero">
+  <h1>SAZO Webhook Integration Guide</h1>
+  <p>HMAC-signed webhook ingestion for partner-originated events. This document describes how to deliver events to SAZO from your platform.</p>
+</div>
+
+<section id="overview">
+  <h2>Overview</h2>
+  <p>SAZO operates a webhook gateway that accepts partner-originated events over HTTPS. Each request is authenticated using an HMAC-SHA256 signature computed from a shared secret. Requests are processed idempotently keyed by an <code>event_id</code> you supply.</p>
+  <p>This integration is one-way: <strong>you send events to us</strong>. We do not push webhooks back to you over this channel.</p>
+</section>
+
+<section id="variables">
+  <h2>Variables Provided to You</h2>
+  <p>Before going live, the SAZO operations team will deliver the following values to you via a secure channel (1Password share, GPG-encrypted message, or equivalent). Replace the placeholders below throughout this guide with the values you receive.</p>
+  <table class="vars">
+    <thead>
+      <tr><th>Placeholder</th><th>Meaning</th><th>Example</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="var">{{ PARTNER_CODE }}</span></td>
+        <td>Your partner identifier. Appears in the URL path and identifies which signing secret to verify with. Assigned by SAZO; must match the format described in <a href="#path-format">Path Format Constraints</a>.</td>
+        <td><code>acme</code></td>
+      </tr>
+      <tr>
+        <td><span class="var">{{ SIGNING_SECRET }}</span></td>
+        <td>256-bit hex-encoded HMAC key used to sign every request. Treat as a credential. Never log, commit, or share in plaintext.</td>
+        <td><code>9f8c1e4b…</code> (64 hex chars)</td>
+      </tr>
+      <tr>
+        <td><span class="var">{{ EVENT_TYPE }}</span></td>
+        <td>The type of event you are delivering. Agreed during onboarding. Must follow the dot-notation format described in <a href="#path-format">Path Format Constraints</a>.</td>
+        <td><code>product.created</code></td>
+      </tr>
+    </tbody>
+  </table>
+  <div class="callout callout-warn">
+    <span class="callout-title">Environment isolation</span>
+    <p>You will receive <strong>separate secrets for QA and Production</strong>. Do not reuse a QA secret against the production endpoint or vice versa — the request will be rejected with <code>401 INVALID_SIGNATURE</code> because the HMAC computed with the wrong-environment secret will not match what the server recomputes.</p>
+  </div>
+</section>
+
+<section id="quick-start">
+  <h2>Quick Start</h2>
+  <p>The minimum needed to deliver one event:</p>
+  <ol>
+    <li>Take the raw JSON body you want to send (UTF-8 encoded).</li>
+    <li>Compute <code>timestamp = current unix time in seconds</code>.</li>
+    <li>Compute <code>signature = HMAC_SHA256(secret, "${timestamp}.${raw_body}")</code> as lowercase hex.</li>
+    <li>POST to the endpoint with the four required headers (<code>Content-Type</code>, <code>X-Sazo-Timestamp</code>, <code>X-Sazo-Signature</code>, <code>X-Sazo-Event-Id</code>).</li>
+    <li>On HTTP 200, the event is accepted. On 4xx, fix the client; do not retry blindly. On 5xx or network errors, retry with exponential backoff using the <strong>same</strong> <code>X-Sazo-Event-Id</code>.</li>
+  </ol>
+</section>
+
+<section id="url">
+  <h2>Endpoint URL</h2>
+  <table>
+    <thead><tr><th>Environment</th><th>URL pattern</th></tr></thead>
+    <tbody>
+      <tr><td>Production</td><td><code>https://webhooks.sazo.kr/v1/<span class="var">{{ PARTNER_CODE }}</span>/<span class="var">{{ EVENT_TYPE }}</span></code></td></tr>
+      <tr><td>QA / Staging</td><td><code>https://qa.webhooks.sazo.kr/v1/<span class="var">{{ PARTNER_CODE }}</span>/<span class="var">{{ EVENT_TYPE }}</span></code></td></tr>
+    </tbody>
+  </table>
+  <ul>
+    <li>The URL path is fixed: <code>/v1/&lt;partner_code&gt;/&lt;event_type&gt;</code>. Do not append query strings.</li>
+    <li>The hostname is enforced at the application layer. Requests reaching the same infrastructure with a different <code>Host</code> header return <code>404 Not Found</code>.</li>
+  </ul>
+</section>
+
+<section id="path-format">
+  <h2>Path Format Constraints</h2>
+  <p>Both URL path segments are validated server-side. Mismatched values are rejected with <code>400 INVALID_PATH_PARAM</code>.</p>
+  <table>
+    <thead><tr><th>Segment</th><th>Format</th><th>Examples</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><code>partner_code</code></td>
+        <td>
+          Lowercase ASCII alphanumerics, hyphens, and underscores. 2–64 characters. Must start with an alphanumeric.
+          <br>Regex: <code>^[a-z0-9][a-z0-9_-]{1,63}$</code>
+        </td>
+        <td>
+          ✅ <code>acme</code>, <code>partner-1</code>, <code>vendor_x</code><br>
+          ❌ <code>Acme</code> (uppercase), <code>-acme</code> (starts with hyphen), <code>a</code> (too short)
+        </td>
+      </tr>
+      <tr>
+        <td><code>event_type</code></td>
+        <td>
+          Lowercase dot-notation: <code>domain.action</code>. Must contain at least one dot. Each segment is lowercase letters; <code>_</code> allowed in subsequent segments.
+          <br>Regex: <code>^[a-z]+(\.[a-z_]+)+$</code>
+        </td>
+        <td>
+          ✅ <code>order.paid</code>, <code>product.created</code>, <code>order.line_item.refunded</code><br>
+          ❌ <code>productCreated</code> (no dot), <code>Order.Paid</code> (uppercase), <code>order.</code> (trailing dot)
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="http">
+  <h2>HTTP Method &amp; Transport</h2>
+  <ul>
+    <li><strong>Method:</strong> <code>POST</code> only. Other methods return <code>404 Not Found</code>.</li>
+    <li><strong>Transport:</strong> HTTPS only. TLS is terminated at the load balancer; plain HTTP connections are rejected at the edge and never reach the application. Always validate SAZO's TLS certificate on your client.</li>
+  </ul>
+</section>
+
+<section id="body">
+  <h2>Request Body</h2>
+  <ul>
+    <li><strong>Content type:</strong> must be <code>application/json</code>. Other media types are rejected with <code>415 UNSUPPORTED_MEDIA_TYPE</code>.</li>
+    <li><strong>Encoding:</strong> UTF-8. The body is decoded as UTF-8 for the signing string (see <a href="#signing">Signature Algorithm</a>). Non-UTF-8 bytes will produce a signature mismatch.</li>
+    <li><strong>Maximum size:</strong> 1 MB. Larger payloads are rejected with <code>413 PAYLOAD_TOO_LARGE</code>.</li>
+    <li><strong>Format:</strong> the body must be a valid JSON document. Malformed JSON is rejected with <code>400 INVALID_BODY</code>. An empty body is treated as malformed; if you have no payload to send, deliver an empty JSON object <code>{}</code>.</li>
+  </ul>
+</section>
+
+<section id="headers">
+  <h2>Required Headers</h2>
+  <table>
+    <thead>
+      <tr><th>Header</th><th>Required</th><th>Description</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>Content-Type</code></td>
+        <td>Yes</td>
+        <td>Must be <code>application/json</code>. See <a href="#body">Request Body</a>.</td>
+      </tr>
+      <tr>
+        <td><code>X-Sazo-Timestamp</code></td>
+        <td>Yes</td>
+        <td>UNIX time in seconds at the moment of signing, as a digits-only string. Must fall within ±5 minutes of the receiving server's clock.</td>
+      </tr>
+      <tr>
+        <td><code>X-Sazo-Signature</code></td>
+        <td>Yes</td>
+        <td>HMAC-SHA256 hex digest of the signing string (see <a href="#signing">Signature Algorithm</a>). Either <code>sha256=&lt;hex&gt;</code> or bare <code>&lt;hex&gt;</code> is accepted. Lowercase hex preferred.</td>
+      </tr>
+      <tr>
+        <td><code>X-Sazo-Event-Id</code></td>
+        <td>Yes</td>
+        <td>An identifier you assign to this event. <strong>Length: 8–128 characters.</strong> Used for idempotency: redelivering the same <code>event_id</code> is safe and will not produce duplicate side effects. UUIDv4, ULID, or your platform's native event identifier are all acceptable.</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="signing">
+  <h2>Signature Algorithm</h2>
+  <p>The signature is computed over a concatenation of the timestamp and the raw request body, separated by a literal period:</p>
+  <pre><code>signing_string = "${X-Sazo-Timestamp}" + "." + "${raw_request_body_as_utf8}"
+signature      = HEX( HMAC_SHA256({{ SIGNING_SECRET }}, signing_string) )</code></pre>
+  <div class="callout callout-warn">
+    <span class="callout-title">Sign the bytes you actually send</span>
+    <p>The signature is computed over the <strong>raw bytes</strong> of the request body, before any framework re-serializes them. Avoid recomputing JSON after signing, since whitespace and key order differences will invalidate the signature on our side.</p>
+    <p>If your HTTP library re-serializes the body, capture the serialized form first, hash it, and send that <em>same</em> serialized form as the request body.</p>
+  </div>
+  <p>Example signing string for a one-key body delivered at unix time <code>1715450000</code>:</p>
+  <pre><code>1715450000.{"itemId":"sku-1","status":"CREATED"}</code></pre>
+</section>
+
+<section id="timestamp">
+  <h2>Timestamp Window</h2>
+  <ul>
+    <li>The timestamp must be within <strong>±300 seconds</strong> (5 minutes) of the SAZO server's current time.</li>
+    <li>Outside this window, requests are rejected with <code>401 SIGNATURE_EXPIRED</code>.</li>
+    <li>Keep your servers' clocks synchronized via NTP. Significant drift will cause intermittent failures.</li>
+    <li>The timestamp is <strong>part of the signed payload</strong>, so an attacker cannot replay an old captured request beyond the window.</li>
+  </ul>
+</section>
+
+<section id="idempotency">
+  <h2>Idempotency</h2>
+  <p>Every event must carry a unique <code>X-Sazo-Event-Id</code> generated by you. SAZO stores <code>(partner_code, event_id)</code> with a database UNIQUE constraint.</p>
+  <ul>
+    <li>Retransmitting the same <code>event_id</code> is safe: the server returns <code>200 OK</code> with <code>"duplicate": true</code> and does not process the event again.</li>
+    <li>A <strong>different</strong> body sent with the same <code>event_id</code> will still be treated as a duplicate. The first body wins; later bodies are silently discarded. Always pair a unique <code>event_id</code> with a unique business event.</li>
+    <li>Idempotency keys do not expire. A redelivery of an old <code>event_id</code> months later still resolves as a duplicate.</li>
+  </ul>
+</section>
+
+<section id="response">
+  <h2>Response Codes</h2>
+
+  <h3><span class="badge badge-200">200 OK</span> Accepted</h3>
+  <p>The event was authenticated and persisted. The response body is:</p>
+  <pre><code>{
+  "received": true,
+  "eventId": "&lt;internal-uuid&gt;",
+  "duplicate": false
+}</code></pre>
+  <ul>
+    <li><code>eventId</code> is SAZO's internal record ID, not your <code>X-Sazo-Event-Id</code>. Store it if you need to reference the event in support tickets.</li>
+    <li><code>duplicate: true</code> indicates the same <code>X-Sazo-Event-Id</code> was previously received. Stop retrying.</li>
+  </ul>
+
+  <h3><span class="badge badge-400">400 Bad Request</span> Client request invalid</h3>
+  <p>The request was structurally invalid before authentication. Response body:</p>
+  <pre><code>{
+  "code": "&lt;ERROR_CODE&gt;",
+  "message": "&lt;human-readable reason&gt;"
+}</code></pre>
+  <table>
+    <thead><tr><th>Code</th><th>Meaning</th><th>Action</th></tr></thead>
+    <tbody>
+      <tr><td><code>INVALID_PATH_PARAM</code></td><td><code>partner_code</code> or <code>event_type</code> in the URL violates the format constraints.</td><td>Fix the URL. See <a href="#path-format">Path Format Constraints</a>.</td></tr>
+      <tr><td><code>INVALID_BODY</code></td><td>Request body is not valid JSON or is empty.</td><td>Send a valid JSON document. Use <code>{}</code> if you have no payload.</td></tr>
+    </tbody>
+  </table>
+
+  <h3><span class="badge badge-401">401 Unauthorized</span> Authentication failed</h3>
+  <p>The request reached the gateway but failed authentication. Same <code>{code, message}</code> shape as <code>400</code>. Error codes:</p>
+  <table>
+    <thead><tr><th>Code</th><th>Meaning</th><th>Action</th></tr></thead>
+    <tbody>
+      <tr><td><code>MISSING_HEADERS</code></td><td>One of the required headers was absent.</td><td>Check your client. Do not retry.</td></tr>
+      <tr><td><code>INVALID_HEADER</code></td><td>A header value violates format (e.g., <code>X-Sazo-Event-Id</code> outside 8–128 characters).</td><td>Fix the offending header.</td></tr>
+      <tr><td><code>INVALID_TIMESTAMP</code></td><td><code>X-Sazo-Timestamp</code> is not a digits-only unix-seconds value.</td><td>Send digits only.</td></tr>
+      <tr><td><code>SIGNATURE_EXPIRED</code></td><td>Timestamp is outside the ±5-minute window.</td><td>Synchronize your clock (NTP). Recompute and resend with a fresh timestamp.</td></tr>
+      <tr><td><code>UNKNOWN_PARTNER</code></td><td>Partner code is not registered in this environment, or its credential entry is missing from SAZO's secret store.</td><td>Verify the URL and contact SAZO ops.</td></tr>
+      <tr><td><code>INACTIVE_PARTNER</code></td><td>Your partner credential has been deactivated.</td><td>Contact SAZO ops.</td></tr>
+      <tr><td><code>INVALID_SIGNATURE</code></td><td>HMAC mismatch.</td><td>Re-verify signing string, secret, and that you signed the exact bytes you sent.</td></tr>
+    </tbody>
+  </table>
+  <p><strong>4xx responses should not be retried as-is.</strong> Fix the client first.</p>
+
+  <h3><span class="badge badge-413">413 Payload Too Large</span> Body exceeds 1 MB</h3>
+  <p>Returned with <code>code: "PAYLOAD_TOO_LARGE"</code>. Split the payload or coordinate with SAZO if you need a higher limit.</p>
+
+  <h3><span class="badge badge-415">415 Unsupported Media Type</span> Wrong Content-Type</h3>
+  <p>Returned with <code>code: "UNSUPPORTED_MEDIA_TYPE"</code>. Set <code>Content-Type: application/json</code>.</p>
+
+  <h3><span class="badge badge-503">503 Service Unavailable</span> Credential store degraded</h3>
+  <p>The SAZO server cannot currently fetch partner secrets (transient infrastructure issue). Retry with exponential backoff. The server will recover automatically.</p>
+
+  <h3><span class="badge badge-500">5xx Server Error</span></h3>
+  <p>An unexpected error on our side. Retry with exponential backoff using the <strong>same</strong> <code>X-Sazo-Event-Id</code>. We will deduplicate on retry.</p>
+</section>
+
+<section id="retry">
+  <h2>Retry Policy (Partner Side)</h2>
+  <p>SAZO does not enforce a retry policy on you, but we strongly recommend:</p>
+  <ul>
+    <li><strong>Retry only on:</strong> network errors, HTTP <code>503</code>, and HTTP <code>5xx</code>.</li>
+    <li><strong>Do not retry on:</strong> HTTP <code>200</code> (it succeeded), HTTP <code>4xx</code> (client error — fix the request).</li>
+    <li><strong>Backoff:</strong> exponential, starting at ~30 seconds, capped at ~10 minutes, with jitter.</li>
+    <li><strong>Max attempts:</strong> 24 hours of attempts is typical. After that, alert your on-call.</li>
+    <li><strong>Always reuse the same <code>X-Sazo-Event-Id</code></strong> across retries. Generating a new ID each time defeats idempotency and may cause duplicate processing.</li>
+    <li><strong>Recompute the timestamp + signature</strong> on each retry. The old timestamp will be outside the window after ~5 minutes.</li>
+  </ul>
+</section>
+
+<section id="samples">
+  <h2>Code Samples</h2>
+  <p>Each sample assumes you have the variables from <a href="#variables">above</a>. Replace placeholders before running.</p>
+
+  <div class="tabs" role="tablist" aria-label="Code samples by language">
+    <button class="tab-btn" role="tab" aria-selected="true"  data-target="sample-curl">cURL / Bash</button>
+    <button class="tab-btn" role="tab" aria-selected="false" data-target="sample-node">Node.js</button>
+    <button class="tab-btn" role="tab" aria-selected="false" data-target="sample-python">Python</button>
+    <button class="tab-btn" role="tab" aria-selected="false" data-target="sample-php">PHP</button>
+    <button class="tab-btn" role="tab" aria-selected="false" data-target="sample-go">Go</button>
+  </div>
+
+  <div class="tab-panel" id="sample-curl" data-active role="tabpanel" aria-labelledby="tab-curl">
+    <pre><code>SECRET="<span class="var">{{ SIGNING_SECRET }}</span>"
+PARTNER="<span class="var">{{ PARTNER_CODE }}</span>"
+EVENT_TYPE="<span class="var">{{ EVENT_TYPE }}</span>"
+URL="https://webhooks.sazo.kr/v1/${PARTNER}/${EVENT_TYPE}"
+
+BODY='{"itemId":"sku-1","status":"CREATED"}'
+TS=$(date +%s)
+SIG=$(printf '%s' "${TS}.${BODY}" \
+  | openssl dgst -sha256 -hmac "$SECRET" -hex \
+  | awk '{print $2}')
+
+curl -sS -X POST "$URL" \
+  -H "Content-Type: application/json" \
+  -H "X-Sazo-Timestamp: $TS" \
+  -H "X-Sazo-Signature: sha256=$SIG" \
+  -H "X-Sazo-Event-Id: $(uuidgen)" \
+  -d "$BODY"</code></pre>
+  </div>
+
+  <div class="tab-panel" id="sample-node" role="tabpanel">
+    <p>Built-in <code>crypto</code> + <code>fetch</code> (Node.js 18+).</p>
+    <pre><code>import crypto from 'node:crypto';
+import { randomUUID } from 'node:crypto';
+
+const SECRET      = process.env.SAZO_WEBHOOK_SECRET;   // <span class="var">{{ SIGNING_SECRET }}</span>
+const PARTNER     = '<span class="var">{{ PARTNER_CODE }}</span>';
+const EVENT_TYPE  = '<span class="var">{{ EVENT_TYPE }}</span>';
+const BASE_URL    = 'https://webhooks.sazo.kr';
+
+async function sendEvent(payload) {
+  const body      = JSON.stringify(payload);
+  const timestamp = Math.floor(Date.now() / 1000).toString();
+  const signature = crypto
+    .createHmac('sha256', SECRET)
+    .update(`${timestamp}.${body}`)
+    .digest('hex');
+
+  const res = await fetch(`${BASE_URL}/v1/${PARTNER}/${EVENT_TYPE}`, {
+    method: 'POST',
+    headers: {
+      'Content-Type':      'application/json',
+      'X-Sazo-Timestamp':  timestamp,
+      'X-Sazo-Signature':  `sha256=${signature}`,
+      'X-Sazo-Event-Id':   randomUUID(),
+    },
+    body,
+  });
+
+  if (!res.ok) {
+    throw new Error(`webhook delivery failed: ${res.status} ${await res.text()}`);
+  }
+  return res.json();
+}</code></pre>
+  </div>
+
+  <div class="tab-panel" id="sample-python" role="tabpanel">
+    <p><code>requests</code> + <code>hmac</code> (Python 3.7+).</p>
+    <pre><code>import hashlib
+import hmac
+import json
+import os
+import time
+import uuid
+import requests
+
+SECRET     = os.environ['SAZO_WEBHOOK_SECRET']        # <span class="var">{{ SIGNING_SECRET }}</span>
+PARTNER    = '<span class="var">{{ PARTNER_CODE }}</span>'
+EVENT_TYPE = '<span class="var">{{ EVENT_TYPE }}</span>'
+BASE_URL   = 'https://webhooks.sazo.kr'
+
+def send_event(payload: dict) -> dict:
+    body      = json.dumps(payload, separators=(',', ':'))
+    timestamp = str(int(time.time()))
+    signing   = f'{timestamp}.{body}'.encode('utf-8')
+    signature = hmac.new(SECRET.encode('utf-8'), signing, hashlib.sha256).hexdigest()
+
+    headers = {
+        'Content-Type':     'application/json',
+        'X-Sazo-Timestamp': timestamp,
+        'X-Sazo-Signature': f'sha256={signature}',
+        'X-Sazo-Event-Id':  str(uuid.uuid4()),
+    }
+
+    response = requests.post(
+        f'{BASE_URL}/v1/{PARTNER}/{EVENT_TYPE}',
+        headers=headers,
+        data=body,          # send the exact bytes we signed
+        timeout=10,
+    )
+    response.raise_for_status()
+    return response.json()</code></pre>
+  </div>
+
+  <div class="tab-panel" id="sample-php" role="tabpanel">
+    <p>PHP 8+ with built-in <code>hash_hmac</code> and <code>curl</code>.</p>
+    <pre><code>&lt;?php
+$secret    = getenv('SAZO_WEBHOOK_SECRET');           // <span class="var">{{ SIGNING_SECRET }}</span>
+$partner   = '<span class="var">{{ PARTNER_CODE }}</span>';
+$eventType = '<span class="var">{{ EVENT_TYPE }}</span>';
+$baseUrl   = 'https://webhooks.sazo.kr';
+
+$payload   = ['itemId' =&gt; 'sku-1', 'status' =&gt; 'CREATED'];
+$body      = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+$timestamp = (string) time();
+$signature = hash_hmac('sha256', $timestamp . '.' . $body, $secret);
+$eventId   = bin2hex(random_bytes(16));
+
+$ch = curl_init("$baseUrl/v1/$partner/$eventType");
+curl_setopt_array($ch, [
+    CURLOPT_POST           =&gt; true,
+    CURLOPT_RETURNTRANSFER =&gt; true,
+    CURLOPT_HTTPHEADER     =&gt; [
+        'Content-Type: application/json',
+        "X-Sazo-Timestamp: $timestamp",
+        "X-Sazo-Signature: sha256=$signature",
+        "X-Sazo-Event-Id: $eventId",
+    ],
+    CURLOPT_POSTFIELDS     =&gt; $body,
+    CURLOPT_TIMEOUT        =&gt; 10,
+]);
+
+$response = curl_exec($ch);
+$status   = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+curl_close($ch);
+
+if ($status !== 200) {
+    throw new RuntimeException("webhook delivery failed: $status $response");
+}</code></pre>
+  </div>
+
+  <div class="tab-panel" id="sample-go" role="tabpanel">
+    <p>Go 1.18+ with <code>crypto/hmac</code> and <code>net/http</code>.</p>
+    <pre><code>package main
+
+import (
+    "bytes"
+    "crypto/hmac"
+    "crypto/sha256"
+    "encoding/hex"
+    "fmt"
+    "io"
+    "net/http"
+    "os"
+    "strconv"
+    "time"
+
+    "github.com/google/uuid"
+)
+
+const (
+    partner   = "<span class="var">{{ PARTNER_CODE }}</span>"
+    eventType = "<span class="var">{{ EVENT_TYPE }}</span>"
+    baseURL   = "https://webhooks.sazo.kr"
+)
+
+func sendEvent(body []byte) error {
+    secret    := os.Getenv("SAZO_WEBHOOK_SECRET") // <span class="var">{{ SIGNING_SECRET }}</span>
+    timestamp := strconv.FormatInt(time.Now().Unix(), 10)
+
+    mac := hmac.New(sha256.New, []byte(secret))
+    mac.Write([]byte(timestamp + "." + string(body)))
+    signature := hex.EncodeToString(mac.Sum(nil))
+
+    url := fmt.Sprintf("%s/v1/%s/%s", baseURL, partner, eventType)
+    req, err := http.NewRequest(http.MethodPost, url, bytes.NewReader(body))
+    if err != nil {
+        return err
+    }
+    req.Header.Set("Content-Type", "application/json")
+    req.Header.Set("X-Sazo-Timestamp", timestamp)
+    req.Header.Set("X-Sazo-Signature", "sha256="+signature)
+    req.Header.Set("X-Sazo-Event-Id", uuid.NewString())
+
+    client := &amp;http.Client{Timeout: 10 * time.Second}
+    res, err := client.Do(req)
+    if err != nil {
+        return err
+    }
+    defer res.Body.Close()
+
+    if res.StatusCode != http.StatusOK {
+        b, _ := io.ReadAll(res.Body)
+        return fmt.Errorf("webhook delivery failed: %d %s", res.StatusCode, string(b))
+    }
+    return nil
+}</code></pre>
+  </div>
+</section>
+
+<section id="security">
+  <h2>Security Recommendations</h2>
+
+  <h3>Secret handling on your side</h3>
+  <ul>
+    <li>Store <span class="var">{{ SIGNING_SECRET }}</span> in your secret manager (AWS Secrets Manager, HashiCorp Vault, GCP Secret Manager, Kubernetes secret, etc.). Never commit it to source control.</li>
+    <li>Do not log signatures or secrets. Logging the <em>signing string</em> is also unsafe, because it embeds the body.</li>
+    <li>Restrict read access to the secret to the service that signs webhooks. Avoid spreading it across CI, dev workstations, and unrelated services.</li>
+    <li>If you suspect the secret has leaked, contact SAZO ops immediately for rotation.</li>
+  </ul>
+
+  <h3>Transport</h3>
+  <ul>
+    <li>Always use HTTPS. TLS is terminated at the SAZO load balancer; HTTP traffic does not reach the application.</li>
+    <li>Validate SAZO's TLS certificate. Do not disable certificate verification in your HTTP client.</li>
+  </ul>
+
+  <h3>Rotation</h3>
+  <p>Signing secrets are rotated periodically (currently coordinated manually with each partner). When rotation is scheduled, SAZO ops will contact you ahead of time and provide the new secret over the same secure channel used during onboarding. Until automated dual-secret rotation is in place, plan for a short coordinated cutover window during rotation.</p>
+
+  <h3>Validating you can be trusted to send events</h3>
+  <ul>
+    <li>Test in QA first. Confirm a 200 response before pointing production traffic at us.</li>
+    <li>Use distinct <code>X-Sazo-Event-Id</code> values per event. Reusing the same ID across distinct business events is unrecoverable.</li>
+  </ul>
+</section>
+
+<section id="troubleshooting">
+  <h2>Troubleshooting</h2>
+
+  <h3>I am getting 401 INVALID_SIGNATURE</h3>
+  <ol>
+    <li>Are you using the correct secret for the environment you are calling?</li>
+    <li>Did you sign the <em>exact</em> bytes you sent? Re-serialization (e.g., your HTTP framework re-encoding JSON) changes the bytes.</li>
+    <li>Is the timestamp the <em>same</em> value as the <code>X-Sazo-Timestamp</code> header?</li>
+    <li>Are you sending the hex digest, not raw bytes / base64?</li>
+    <li>Did you accidentally include trailing whitespace, BOM, or a newline in the body?</li>
+  </ol>
+
+  <h3>I am getting 401 SIGNATURE_EXPIRED</h3>
+  <ol>
+    <li>Check your server clock. Run <code>date -u</code> and compare against an external time source.</li>
+    <li>Ensure NTP is running. Containers without NTP can drift several minutes per day.</li>
+    <li>If you batched and stored a signed request for later delivery, the timestamp may have aged out. Re-sign before sending.</li>
+  </ol>
+
+  <h3>I am getting 401 UNKNOWN_PARTNER</h3>
+  <ol>
+    <li>Verify the URL: is the partner code in the URL the one SAZO assigned you?</li>
+    <li>Are you targeting the right environment (QA vs production)? If your partner has been provisioned in only one environment, calls to the other will return this error.</li>
+    <li>If both look correct, contact SAZO ops — your credential may not be provisioned in this environment yet.</li>
+  </ol>
+  <p><em>Note:</em> using the QA secret against the production endpoint (or vice versa) does <strong>not</strong> produce <code>UNKNOWN_PARTNER</code> as long as your partner is provisioned in both environments. The signature simply won't match the server's recomputation, so you will see <code>INVALID_SIGNATURE</code> instead.</p>
+
+  <h3>I am getting 400 INVALID_PATH_PARAM</h3>
+  <ol>
+    <li>Check the URL: <code>partner_code</code> must be lowercase, 2–64 characters, and follow <code>^[a-z0-9][a-z0-9_-]{1,63}$</code>.</li>
+    <li><code>event_type</code> must be dot-notation lowercase (<code>domain.action</code>). At least one dot is required.</li>
+  </ol>
+
+  <h3>I am getting 400 INVALID_BODY</h3>
+  <ol>
+    <li>The body is not valid JSON. Check for trailing commas, unquoted keys, or empty body.</li>
+    <li>If you have no payload to deliver, send <code>{}</code>.</li>
+  </ol>
+
+  <h3>I am getting 415 UNSUPPORTED_MEDIA_TYPE</h3>
+  <ol>
+    <li>Set <code>Content-Type: application/json</code>. Other types (e.g., <code>application/x-www-form-urlencoded</code>, <code>text/plain</code>) are rejected.</li>
+  </ol>
+
+  <h3>I am getting 404 Not Found</h3>
+  <ol>
+    <li>Verify the hostname exactly: <code>webhooks.sazo.kr</code> (production) or <code>qa.webhooks.sazo.kr</code> (QA). Typos in the hostname (e.g., missing <code>s</code>) cause 404.</li>
+    <li>Verify the URL prefix: <code>/v1/</code> is required.</li>
+    <li>Verify the HTTP method: only <code>POST</code> is routed.</li>
+  </ol>
+
+  <h3>How do I confirm my event was received?</h3>
+  <p>A 200 response with <code>"received": true</code> is the only positive ack. SAZO does not call you back. If you need delivery confirmation beyond HTTP 200, contact SAZO ops to discuss event-specific reconciliation.</p>
+</section>
+
+<section id="support">
+  <h2>Support &amp; Contact</h2>
+  <ul>
+    <li><strong>Onboarding / credentials / rotation:</strong> contact your SAZO integration manager.</li>
+    <li><strong>Suspected security incident</strong> (leaked secret, anomalous traffic): contact SAZO ops as soon as possible. Do not wait for a scheduled rotation.</li>
+    <li><strong>Integration questions:</strong> reach out via the channel agreed during onboarding.</li>
+  </ul>
+</section>
+
+<footer>
+  <p>Document version: <code>v1.0</code> &middot; Last updated by SAZO. This guide describes the v1 webhook protocol. Future major versions will be announced ahead of time and served at a different URL prefix.</p>
+</footer>
+
+</main>
+</div>
+
+<script>
+  // ── Code-sample tabs ─────────────────────────────────────────────
+  const sampleIds = new Set(['sample-curl', 'sample-node', 'sample-python', 'sample-php', 'sample-go']);
+  const tabBtns = Array.from(document.querySelectorAll('.tab-btn'));
+  const tabPanels = Array.from(document.querySelectorAll('.tab-panel'));
+
+  function activateTab(targetId) {
+    if (!sampleIds.has(targetId)) return false;
+    tabBtns.forEach(btn => {
+      btn.setAttribute('aria-selected', btn.dataset.target === targetId ? 'true' : 'false');
+    });
+    tabPanels.forEach(p => {
+      if (p.id === targetId) p.setAttribute('data-active', '');
+      else p.removeAttribute('data-active');
+    });
+    return true;
+  }
+
+  tabBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.target;
+      activateTab(id);
+      history.replaceState(null, '', '#' + id);
+      updateTocFromActiveTab();
+    });
+  });
+
+  // Deep linking — open the page with #sample-go etc. and matching tab activates.
+  const initialHash = window.location.hash.slice(1);
+  if (sampleIds.has(initialHash)) activateTab(initialHash);
+
+  // External hash changes (TOC anchor clicks, browser back/forward).
+  window.addEventListener('hashchange', () => {
+    const h = window.location.hash.slice(1);
+    if (sampleIds.has(h)) activateTab(h);
+  });
+
+  // ── TOC scroll-spy highlight ─────────────────────────────────────
+  const tocLinks = Array.from(document.querySelectorAll('nav.toc a'));
+  const linkById = new Map(tocLinks.map(a => [a.getAttribute('href').slice(1), a]));
+  const sections = Array.from(document.querySelectorAll('main section[id]'));
+
+  function clearTocHighlight() {
+    tocLinks.forEach(a => a.style.fontWeight = '400');
+  }
+
+  function updateTocFromActiveTab() {
+    // 사용자가 samples section 안에 있을 때만 의미 있음 — observer가 currentSectionId를 set함.
+    if (currentSectionId !== 'samples') return;
+    const activePanel = document.querySelector('.tab-panel[data-active]');
+    if (!activePanel) return;
+    const link = linkById.get(activePanel.id);
+    if (!link) return;
+    clearTocHighlight();
+    link.style.fontWeight = '700';
+  }
+
+  let currentSectionId = '';
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (!entry.isIntersecting) return;
+      currentSectionId = entry.target.id;
+      if (entry.target.id === 'samples') {
+        updateTocFromActiveTab();
+        return;
+      }
+      const link = linkById.get(entry.target.id);
+      if (!link) return;
+      clearTocHighlight();
+      link.style.fontWeight = '700';
+    });
+  }, { rootMargin: '-20% 0px -70% 0px', threshold: 0 });
+
+  sections.forEach(s => observer.observe(s));
+</script>
+</body>
+</html>
