@@ -491,7 +491,7 @@ signature      = HEX( HMAC_SHA256({{ SIGNING_SECRET }}, signing_string) )</code>
   <ul>
     <li>Retransmitting the same <code>event_id</code> is safe: the server returns <code>200 OK</code> with <code>"duplicate": true</code> and does not process the event again.</li>
     <li>A <strong>different</strong> body sent with the same <code>event_id</code> will still be treated as a duplicate. The first body wins; later bodies are silently discarded. Always pair a unique <code>event_id</code> with a unique business event.</li>
-    <li>Idempotency keys do not expire. A redelivery of an old <code>event_id</code> months later still resolves as a duplicate.</li>
+    <li>Duplicate detection is kept for <strong>at least 42 hours</strong> after SAZO finishes processing an event (typically 2–3 days). After that window the record is purged, and a redelivery of the same <code>event_id</code> is accepted and processed as a new event. Events that have not been processed yet, or that failed, are not purged. Keep your retries within the window (the Retry Policy below already does), and never reuse an <code>event_id</code> for a different business event.</li>
   </ul>
 </section>
 
@@ -860,7 +860,7 @@ func sendEvent(body []byte) error {
 </section>
 
 <footer>
-  <p>Document version: <code>v1.0</code> &middot; Last updated by SAZO. This guide describes the v1 webhook protocol. Future major versions will be announced ahead of time and served at a different URL prefix.</p>
+  <p>Document version: <code>v1.1</code> (2026-12-01: duplicate-detection window) &middot; Last updated by SAZO. This guide describes the v1 webhook protocol. Future major versions will be announced ahead of time and served at a different URL prefix.</p>
 </footer>
 
 </main>
